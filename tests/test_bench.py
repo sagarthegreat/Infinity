@@ -194,3 +194,49 @@ def test_overlap_policy_and_sweep(setup):
     )
     assert {r["validator"] for r in rows} == {"token_coverage", "result_overlap"}
     assert all(r["recall_delta"] <= 0.0 + 1e-9 or r["validator"] for r in rows)
+
+
+def test_data_download_checksum_and_errors(tmp_path, monkeypatch, capsys):
+    import hashlib
+
+    from forehear.bench import data as data_mod
+
+    mirror = tmp_path / "mirror"
+    mirror.mkdir()
+    (mirror / "f.gz").write_bytes(b"payload")
+    good = hashlib.sha256(b"payload").hexdigest()
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    monkeypatch.delenv("FOREHEAR_DATA", raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    # First URL is missing (404-like), second is a good mirror: falls back.
+    monkeypatch.setattr(data_mod, "_base_urls", lambda: [f"file://{tmp_path}/nope/", f"file://{mirror}/"])
+    monkeypatch.setitem(data_mod._SHA256, "f.gz", good)
+    path = data_mod.data_path("f.gz")
+    assert path.read_bytes() == b"payload"
+    assert path == tmp_path / "cache" / "forehear" / "f.gz"
+
+    # Wrong checksum is rejected with a clear, actionable error.
+    (mirror / "g.gz").write_bytes(b"tampered")
+    monkeypatch.setitem(data_mod._SHA256, "g.gz", good)
+    monkeypatch.setattr(data_mod, "_base_urls", lambda: [f"file://{mirror}/"])
+    with pytest.raises(data_mod.DataUnavailableError, match="checksum mismatch"):
+        data_mod.data_path("g.gz")
+    assert not (tmp_path / "cache" / "forehear" / "g.gz").exists()
+
+    # The CLI turns the error into a message and exit code 2, not a traceback.
+    monkeypatch.setattr(data_mod, "_base_urls", lambda: [f"file://{tmp_path}/nope/"])
+    monkeypatch.setattr(data_mod, "TRACES_FILE", "absent-traces.jsonl.gz")
+    assert main(["bench", "--quiet", "--no-plots"]) == 2
+    assert "could not download" in capsys.readouterr().err
+
+
+def test_base_urls_pin_release_tag(monkeypatch):
+    from forehear import __version__
+    from forehear.bench import data as data_mod
+
+    monkeypatch.delenv("FOREHEAR_DATA_URL", raising=False)
+    urls = data_mod._base_urls()
+    assert urls[0].endswith(f"/v{__version__}/data/") and urls[1].endswith("/main/data/")
+    monkeypatch.setenv("FOREHEAR_DATA_URL", "https://example.com/mirror")
+    assert data_mod._base_urls() == ["https://example.com/mirror/"]

@@ -41,7 +41,7 @@ without look-ahead the wait would have been 770 ms
 Benchmarked on **4,018 questions read aloud by people**, streamed through a real
 streaming recogniser, with retrieval over 19,831 passages. Every number below is
 deterministic and reproduced by `forehear bench` in a few minutes on a laptop
-([full results](results/RESULTS.md), [method](docs/benchmark.md)).
+([full results](https://github.com/sagarthegreat/Infinity/blob/main/results/RESULTS.md), [method](https://github.com/sagarthegreat/Infinity/blob/main/docs/benchmark.md)).
 
 **Most speech stacks give you interim transcripts and a final end of turn**
 (Deepgram Nova, AssemblyAI, Google, AWS, Whisper-based). Mean time from end of
@@ -84,22 +84,25 @@ What the benchmark says, including where look-ahead *doesn't* help:
   hypotheses agree on (LocalAgreement, standard in simultaneous translation)
   does worse than a plain timer. The last words of a question never get a second
   hypothesis, and they are the words retrieval needs.
-* Results hold with dense retrieval ([`results/dense/`](results/dense/RESULTS.md)).
+* Results hold with dense retrieval ([`results/dense/`](https://github.com/sagarthegreat/Infinity/blob/main/results/dense/RESULTS.md)).
 
 <p align="center">
-  <img src="results/retrievability.png" width="49%" alt="Share of turns whose interim transcript already retrieves a correct passage, by time before end of speech">
-  <img src="results/validator_sweep.png" width="49%" alt="Latency saved vs recall change for two reuse validators">
+  <img src="https://raw.githubusercontent.com/sagarthegreat/Infinity/main/results/retrievability.png" width="49%" alt="Share of turns whose interim transcript already retrieves a correct passage, by time before end of speech">
+  <img src="https://raw.githubusercontent.com/sagarthegreat/Infinity/main/results/validator_sweep.png" width="49%" alt="Latency saved vs recall change for two reuse validators">
 </p>
 <p align="center">
-  <img src="results/tradeoff_interims_only.png" width="98%" alt="Mean wait vs retrieval calls per turn for every policy and latency profile">
+  <img src="https://raw.githubusercontent.com/sagarthegreat/Infinity/main/results/tradeoff_interims_only.png" width="98%" alt="Mean wait vs retrieval calls per turn for every policy and latency profile">
 </p>
 
 ## Install
 
 ```bash
-pip install git+https://github.com/sagarthegreat/Infinity           # core: zero dependencies
-pip install "forehear[plots] @ git+https://github.com/sagarthegreat/Infinity"   # + figures for the benchmark
+pip install forehear                 # core: zero dependencies
 ```
+
+Optional extras: `forehear[pipecat]`, `forehear[livekit]`, `forehear[plots]` (benchmark figures),
+`forehear[dense]` (embedding retriever). The latest development version installs with
+`pip install git+https://github.com/sagarthegreat/Infinity`.
 
 ## Use it
 
@@ -140,7 +143,7 @@ pipeline = Pipeline([
 
 Works with Pipecat's own speculative inference (`enable_eager_end_of_turn`):
 the speculative `LLMContextFrame` gets context for the eager transcript, and the
-final frame reuses it without another call. Full bot: [`examples/pipecat_bot.py`](examples/pipecat_bot.py).
+final frame reuses it without another call. Full bot: [`examples/pipecat_bot.py`](https://github.com/sagarthegreat/Infinity/blob/main/examples/pipecat_bot.py).
 
 ### LiveKit Agents
 
@@ -157,7 +160,7 @@ attach(session, agent.lookahead)        # feeds interim transcripts from the Age
 await session.start(agent=agent, room=ctx.room)
 ```
 
-Full agent: [`examples/livekit_agent.py`](examples/livekit_agent.py).
+Full agent: [`examples/livekit_agent.py`](https://github.com/sagarthegreat/Infinity/blob/main/examples/livekit_agent.py).
 Both adapters are tested against the real frameworks in CI.
 
 ### Tuning
@@ -194,8 +197,8 @@ forehear bench                      # full matrix, a few minutes, writes results
 forehear replay --index 42          # millisecond timeline of one turn
 ```
 
-Methodology, metrics and limitations: [`docs/benchmark.md`](docs/benchmark.md).
-Bring your own traces: [`data/README.md`](data/README.md).
+Methodology, metrics and limitations: [`docs/benchmark.md`](https://github.com/sagarthegreat/Infinity/blob/main/docs/benchmark.md).
+Bring your own traces: [`data/README.md`](https://github.com/sagarthegreat/Infinity/blob/main/data/README.md).
 
 ## How it works
 
@@ -210,11 +213,11 @@ The controller does no I/O: it turns timestamped events into `Start`,
 `Cancel` and `Deliver` actions. The asyncio runtime executes those for real,
 and the benchmark executes them on a virtual clock, so **what you benchmark is
 what you ship**. Design notes, and how to write your own policy:
-[`docs/design.md`](docs/design.md).
+[`docs/design.md`](https://github.com/sagarthegreat/Infinity/blob/main/docs/design.md).
 
 ## Prior art
 
-A literature and code review is in [`docs/research/`](docs/research/landscape-review.md). In short:
+A literature and code review is in [`docs/research/`](https://github.com/sagarthegreat/Infinity/blob/main/docs/research/landscape-review.md). In short:
 
 | | retrieval on partial speech | open code | open benchmark | waste reported |
 |---|---|---|---|---|
@@ -236,6 +239,6 @@ A literature and code review is in [`docs/research/`](docs/research/landscape-re
 ## Contributing, citing, license
 
 Contributions are very welcome, especially new policies with benchmark results:
-see [CONTRIBUTING.md](CONTRIBUTING.md). To cite forehear, use
-[CITATION.cff](CITATION.cff). Code is Apache-2.0; benchmark data keeps its
-upstream licenses (HeySQuAD CC BY 4.0, SQuAD CC BY-SA 4.0), see [NOTICE](NOTICE).
+see [CONTRIBUTING.md](https://github.com/sagarthegreat/Infinity/blob/main/CONTRIBUTING.md). To cite forehear, use
+[CITATION.cff](https://github.com/sagarthegreat/Infinity/blob/main/CITATION.cff). Code is Apache-2.0; benchmark data keeps its
+upstream licenses (HeySQuAD CC BY 4.0, SQuAD CC BY-SA 4.0), see [NOTICE](https://github.com/sagarthegreat/Infinity/blob/main/NOTICE).
