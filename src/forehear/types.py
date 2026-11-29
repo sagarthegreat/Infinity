@@ -13,6 +13,12 @@ __all__ = ["Delivery", "Doc", "SpecStatus", "Speculation", "TurnOutcome"]
 _EMPTY: Mapping[str, Any] = MappingProxyType({})
 
 
+def _empty_meta() -> Mapping[str, Any]:
+    # A factory, not a plain default: Python 3.11 rejects unhashable dataclass
+    # defaults, and read-only mappings only became hashable in 3.12.
+    return _EMPTY
+
+
 @dataclass(frozen=True, slots=True)
 class Doc:
     """A retrieved passage. Only ``id`` is required; forehear never inspects text."""
@@ -20,7 +26,7 @@ class Doc:
     id: str
     text: str = ""
     score: float = 0.0
-    meta: Mapping[str, Any] = field(default=_EMPTY, compare=False, repr=False)
+    meta: Mapping[str, Any] = field(default_factory=_empty_meta, compare=False, repr=False)
 
 
 class SpecStatus(str, Enum):
