@@ -33,7 +33,7 @@ plots = ["matplotlib>=3.7"]
 dense = ["numpy>=1.24", "model2vec>=0.4"]
 pipecat = ["pipecat-ai>=0.0.80"]
 livekit = ["livekit-agents>=1.2"]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10", "numpy>=1.24"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "pytest-cov>=5", "ruff==0.17.6", "mypy>=1.10", "numpy>=1.24"]
 
 [project.scripts]
 forehear = "forehear.bench.cli:main"

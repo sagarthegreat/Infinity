@@ -39,6 +39,10 @@ class Timing:
     eot_ms: float = 500.0
 
 
+#: The timing used when none is given: no eager signal, end of turn 500 ms after the last word.
+DEFAULT_TIMING = Timing()
+
+
 class Oracle(Policy):
     """Upper bound: fires the *final* transcript on the first interim hypothesis.
 
@@ -147,7 +151,7 @@ def simulate_turn(
     controller: Controller,
     search: SearchCache,
     profile: LatencyProfile,
-    timing: Timing = Timing(),  # noqa: B008
+    timing: Timing = DEFAULT_TIMING,
 ) -> TurnResult:
     """Run one turn through ``controller`` and score it."""
     if isinstance(controller.policy, Oracle):
@@ -225,7 +229,7 @@ def simulate(
     make_controller: Callable[[], Controller],
     search: SearchCache,
     profile: LatencyProfile,
-    timing: Timing = Timing(),  # noqa: B008
+    timing: Timing = DEFAULT_TIMING,
 ) -> list[TurnResult]:
     """Run every turn through one controller (one long session, so adaptive policies learn)."""
     controller = make_controller()
