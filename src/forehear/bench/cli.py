@@ -13,7 +13,7 @@ from .. import __version__
 from ..controller import Action, Cancel, Controller, Deliver, Start
 from ..retrievers import BM25Index, DenseIndex
 from ..text import normalize
-from .data import Turn, load_corpus, load_turns
+from .data import DataUnavailableError, Turn, load_corpus, load_turns
 from .latency import PROFILES, LatencyProfile
 from .runner import (
     SCENARIOS,
@@ -252,7 +252,11 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_profiles)
 
     args = ap.parse_args(argv)
-    return int(args.func(args))
+    try:
+        return int(args.func(args))
+    except DataUnavailableError as exc:
+        _log(str(exc))
+        return 2
 
 
 if __name__ == "__main__":

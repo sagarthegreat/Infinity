@@ -17,23 +17,52 @@ directory, then the user cache (downloaded on first use).
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from .. import __version__
 from ..types import Doc
 
-__all__ = ["CORPUS_FILE", "TRACES_FILE", "Turn", "data_path", "load_corpus", "load_turns"]
+__all__ = [
+    "CORPUS_FILE",
+    "TRACES_FILE",
+    "DataUnavailableError",
+    "Turn",
+    "data_path",
+    "load_corpus",
+    "load_turns",
+]
+
+
+class DataUnavailableError(RuntimeError):
+    """The benchmark data could not be found locally or downloaded."""
+
 
 TRACES_FILE = "heysquad_dev_vosk.jsonl.gz"
 CORPUS_FILE = "squad_v2_passages.jsonl.gz"
-_BASE_URL = os.environ.get(
-    "FOREHEAR_DATA_URL", "https://raw.githubusercontent.com/sagarthegreat/Infinity/main/data/"
-)
+
+#: SHA-256 of the published data files. Downloads are checked against these,
+#: so a benchmark run always uses exactly the data the results were made with.
+_SHA256 = {
+    TRACES_FILE: "2adad5e240dfea969f49dfe6ce82cb83b50a31a476acf6d4b0ef3c2bd0b0147a",
+    CORPUS_FILE: "07590f68585d5270347b89d0833565c049ec277d6ceda187dbb393774cdd1fdd",
+}
+_REPO_RAW = "https://raw.githubusercontent.com/sagarthegreat/Infinity"
+
+
+def _base_urls() -> list[str]:
+    """Where to download from: an explicit override, else this release's tag, then ``main``."""
+    override = os.environ.get("FOREHEAR_DATA_URL")
+    if override:
+        return [override if override.endswith("/") else override + "/"]
+    return [f"{_REPO_RAW}/v{__version__}/data/", f"{_REPO_RAW}/main/data/"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,14 +113,33 @@ def data_path(name: str, *, download: bool = True) -> Path:
         raise FileNotFoundError(f"{name} not found in: {', '.join(map(str, candidates))}")
     target = candidates[-1]
     target.parent.mkdir(parents=True, exist_ok=True)
-    url = _BASE_URL + name
-    print(f"forehear: downloading {url}", file=sys.stderr)
     tmp = target.with_suffix(target.suffix + ".part")
-    with urllib.request.urlopen(url, timeout=60) as resp, open(tmp, "wb") as fh:
-        while chunk := resp.read(1 << 20):
-            fh.write(chunk)
-    tmp.replace(target)
-    return target
+    errors = []
+    for base in _base_urls():
+        url = base + name
+        print(f"forehear: downloading {url}", file=sys.stderr)
+        try:
+            digest = hashlib.sha256()
+            with urllib.request.urlopen(url, timeout=60) as resp, open(tmp, "wb") as fh:
+                while chunk := resp.read(1 << 20):
+                    digest.update(chunk)
+                    fh.write(chunk)
+        except (OSError, urllib.error.URLError) as exc:
+            errors.append(f"{url}: {exc}")
+            continue
+        expected = _SHA256.get(name)
+        if expected and digest.hexdigest() != expected and not os.environ.get("FOREHEAR_DATA_URL"):
+            errors.append(f"{url}: checksum mismatch")
+            continue
+        tmp.replace(target)
+        return target
+    tmp.unlink(missing_ok=True)
+    raise DataUnavailableError(
+        f"could not download the benchmark data file {name}.\n  "
+        + "\n  ".join(errors)
+        + "\nDownload it manually from https://github.com/sagarthegreat/Infinity/tree/main/data "
+        f"into {target.parent} (or set FOREHEAR_DATA to the folder that holds it)."
+    )
 
 
 def load_turns(path: str | Path | None = None, *, limit: int | None = None) -> list[Turn]:

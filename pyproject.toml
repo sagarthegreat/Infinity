@@ -9,7 +9,7 @@ description = "Look-ahead retrieval for voice agents: start RAG while the user i
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "sagarthegreat" }]
 keywords = ["voice-agents", "rag", "retrieval", "speculative-execution", "latency", "asr", "pipecat", "livekit", "benchmark"]
 classifiers = [
